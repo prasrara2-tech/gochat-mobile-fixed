@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>GoChat | Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=no">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { margin: 0; height: 100vh; background: #0b141a; display: flex; align-items: center; justify-content: center; color: #fff; }
+        .card { background: #202c33; padding: 30px; width: 320px; border-radius: 16px; box-shadow: 0 15px 35px rgba(0,0,0,.5); text-align: center; }
+        h2 { margin-bottom: 20px; color: #00a884; }
+        .avatar-container { position: relative; width: 100px; height: 100px; margin: 0 auto 20px; cursor: pointer; }
+        .avatar-preview { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #00a884; background: #2a3942; }
+        .upload-badge { position: absolute; bottom: 0; right: 0; background: #00a884; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid #202c33; }
+        input { width: 100%; padding: 12px; border: none; border-radius: 8px; margin-bottom: 15px; background: #2a3942; color: white; outline: none; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #00a884; color: white; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #008f71; }
+        small { display: block; opacity: .6; margin-top: 15px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>GoChat</h2>
+    <div class="avatar-container" onclick="document.getElementById('fileInput').click()">
+        <img id="preview" class="avatar-preview" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+        <div class="upload-badge">📷</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none">
+    <input id="username" placeholder="Masukkan Username..." autocomplete="off">
+    <button id="btnLogin">Masuk Sekarang</button>
+    <small>ID unik angka akan dibuat otomatis</small>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, set, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCEamepceiYZtcqlcRnRmFHe0smkGfu_A4",
+        authDomain: "gochat-35172.firebaseapp.com",
+        databaseURL: "https://gochat-35172-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "gochat-35172",
+        appId: "1:206571646434:web:4036d43695a00474499dbb"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    let photoBase64 = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+    document.getElementById('fileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                document.getElementById('preview').src = reader.result;
+                photoBase64 = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    async function handleLogin() {
+        const u = document.getElementById("username").value.trim().toLowerCase();
+        if (!u || u.includes(" ")) return alert("Username tidak valid!");
+
+        try {
+            const userRef = ref(db, "users/" + u);
+            const snap = await get(userRef);
+            
+            if (!snap.exists()) {
+                // LOGIKA KODE UNIK ANGKA
+                const uniqueCode = Math.floor(100000 + Math.random() * 900000);
+                const fullID = u + "#" + uniqueCode;
+
+                await set(userRef, {
+                    username: u,
+                    uid: fullID, // Simpan format budi#123456
+                    photo: photoBase64,
+                    online: true,
+                    lastSeen: serverTimestamp()
+                });
+            }
+            localStorage.setItem("gochat_user", u);
+            window.location.href = "mobile.html";
+        } catch (e) { alert(e.message); }
+    }
+
+    document.getElementById("btnLogin").onclick = handleLogin;
+</script>
+</body>
+</html>

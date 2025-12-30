@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Profil Saya - GoChat Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-main: #0b141a;
+            --bg-card: #111b21;
+            --bg-header: #202c33;
+            --accent: #00a884;
+            --text: #e9edef;
+            --text-secondary: #8696a0;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: var(--bg-main);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .profile-card {
+            width: 100%;
+            max-width: 400px;
+            background: var(--bg-card);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .header {
+            background: var(--bg-header);
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            cursor: pointer;
+            font-size: 20px;
+            color: var(--accent);
+        }
+
+        .profile-content {
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        /* --- MODIFIKASI AVATAR CONTAINER --- */
+        .avatar-container {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 20px;
+        }
+
+        .avatar-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--accent);
+        }
+
+        .upload-label {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: var(--accent);
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 3px solid var(--bg-card);
+            transition: 0.2s;
+        }
+
+        .upload-label:hover { transform: scale(1.1); }
+        .upload-label i { color: white; font-size: 16px; }
+
+        .username-display {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .uid-display {
+            font-size: 14px;
+            color: var(--accent);
+            background: rgba(0, 168, 132, 0.1);
+            padding: 5px 12px;
+            border-radius: 15px;
+            display: inline-block;
+            margin-bottom: 25px;
+            cursor: pointer;
+        }
+
+        .bio-section {
+            text-align: left;
+            background: var(--bg-header);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .bio-label {
+            font-size: 12px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        #bioText {
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--text);
+            display: block;
+            border: none;
+            background: transparent;
+            width: 100%;
+            resize: none;
+            outline: none;
+        }
+
+        .btn-logout {
+            width: 100%;
+            padding: 12px;
+            background: #ea4335;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .save-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+            display: none;
+            margin-top: 10px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: none;
+            z-index: 1000;
+        }
+
+        /* Overlay Loading saat upload */
+        #loader {
+            display: none;
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<div class="profile-card">
+    <div class="header">
+        <i class="fa fa-arrow-left back-btn" onclick="window.location.href='mobile.html'"></i>
+        <b style="font-size: 18px;">Profil</b>
+    </div>
+
+    <div class="profile-content">
+        <div class="avatar-container">
+            <img id="displayAvatar" class="avatar-img" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+            <label for="fileInput" class="upload-label">
+                <i class="fa fa-camera"></i>
+            </label>
+            <input type="file" id="fileInput" hidden accept="image/*" onchange="uploadImage(this)">
+        </div>
+        
+        <div id="loader"><i class="fa fa-spinner fa-spin"></i> Memproses Foto...</div>
+
+        <div class="username-display" id="displayUser">Loading...</div>
+        <div class="uid-display" id="displayUID" onclick="copyUID()">#000000</div>
+
+        <div class="bio-section">
+            <span class="bio-label">Bio / Info</span>
+            <textarea id="bioText" rows="3" placeholder="Tulis sesuatu tentang dirimu..." oninput="showSaveBtn()"></textarea>
+            <button id="btnSaveBio" class="save-btn" onclick="saveBio()">Simpan Perubahan</button>
+        </div>
+
+        <button class="btn-logout" onclick="logout()">Keluar Akun</button>
+    </div>
+</div>
+
+<div id="toast">ID Disalin!</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCEamepceiYZtcqlcRnRmFHe0smkGfu_A4",
+        authDomain: "gochat-35172.firebaseapp.com",
+        databaseURL: "https://gochat-35172-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "gochat-35172",
+        appId: "1:206571646434:web:4036d43695a00474499dbb"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const currentUser = localStorage.getItem("gochat_user");
+
+    if(!currentUser) window.location.href = "index.html";
+
+    // LOAD DATA PROFIL
+    db.ref("users/" + currentUser).on("value", s => {
+        const d = s.val();
+        if(d) {
+            document.getElementById("displayAvatar").src = d.photo || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+            document.getElementById("displayUser").innerText = d.username;
+            document.getElementById("displayUID").innerText = d.uid || "N/A";
+            document.getElementById("bioText").value = d.bio || "Halo! Saya menggunakan GoChat.";
+        }
+    });
+
+    // --- FUNGSI UNTUK UNGGAH DAN KOMPRESI GAMBAR ---
+    function uploadImage(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        // Validasi ukuran awal (Maks 5MB sebelum kompresi)
+        if (file.size > 5 * 1024 * 1024) {
+            alert("File terlalu besar!");
+            return;
+        }
+
+        document.getElementById("loader").style.display = "block";
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = function() {
+                // Proses Kompresi dengan Canvas
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 400; // Lebar maksimal 400px
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                // Convert ke Base64 dengan kualitas 0.7 (JPEG)
+                const optimizedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+                // Simpan ke Firebase
+                db.ref("users/" + currentUser).update({
+                    photo: optimizedBase64
+                }).then(() => {
+                    document.getElementById("loader").style.display = "none";
+                    showToast("Foto profil diperbarui!");
+                }).catch(err => {
+                    document.getElementById("loader").style.display = "none";
+                    alert("Gagal mengunggah foto.");
+                });
+            };
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function showSaveBtn() {
+        document.getElementById("btnSaveBio").style.display = "inline-block";
+    }
+
+    function saveBio() {
+        const newBio = document.getElementById("bioText").value;
+        db.ref("users/" + currentUser).update({
+            bio: newBio
+        }).then(() => {
+            document.getElementById("btnSaveBio").style.display = "none";
+            showToast("Bio diperbarui!");
+        });
+    }
+
+    function copyUID() {
+        const uid = document.getElementById("displayUID").innerText;
+        navigator.clipboard.writeText(uid);
+        showToast("ID Disalin ke Clipboard!");
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.innerText = msg;
+        t.style.display = "block";
+        setTimeout(() => { t.style.display = "none"; }, 2000);
+    }
+
+    function logout() {
+        if(confirm("Apakah Anda yakin ingin keluar?")) {
+            localStorage.removeItem("gochat_user");
+            window.location.href = "index.html";
+        }
+    }
+</script>
+
+</body>
+</html>
